@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: healthbridge-backend
+    env: docker
+    plan: free
+    dockerContext: HealthBridge-backend
+    dockerfilePath: HealthBridge-backend/Dockerfile
+    envVars:
+      - key: APP_KEY
+        sync: false # User should set this manually or use a generated one that is base64
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_URL
+        fromService:
+          type: web
+          name: healthbridge-backend
+          property: host
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        value: shortline.proxy.rlwy.net
+      - key: DB_PORT
+        value: "43427"
+      - key: DB_DATABASE
+        value: railway
+      - key: DB_USERNAME
+        value: root
+      - key: DB_PASSWORD
+        value: jpVNwpNcneRmaIuOroYLhuKwIHODvxhz
+
+# Databases section removed since user is using an existing one
+# databases:
+#   - name: healthbridge-db
+#     plan: free
+#     databaseName: healthbridge
+#     user: healthbridge_user
