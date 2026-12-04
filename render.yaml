@@ -6,8 +6,14 @@ services:
     dockerContext: HealthBridge-backend
     dockerfilePath: HealthBridge-backend/Dockerfile
     envVars:
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false # Set this to the deployed frontend origin(s), comma-separated
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
       - key: APP_KEY
-        sync: false # User should set this manually or use a generated one that is base64
+        sync: false # Set a generated base64:... key in Render dashboard
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
@@ -20,21 +26,6 @@ services:
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION
-        value: mysql
-      - key: DB_HOST
-        value: shortline.proxy.rlwy.net
-      - key: DB_PORT
-        value: "43427"
+        value: sqlite
       - key: DB_DATABASE
-        value: railway
-      - key: DB_USERNAME
-        value: root
-      - key: DB_PASSWORD
-        value: jpVNwpNcneRmaIuOroYLhuKwIHODvxhz
-
-# Databases section removed since user is using an existing one
-# databases:
-#   - name: healthbridge-db
-#     plan: free
-#     databaseName: healthbridge
-#     user: healthbridge_user
+        value: /var/www/database/database.sqlite
