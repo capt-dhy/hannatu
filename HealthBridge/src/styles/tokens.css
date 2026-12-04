@@ -1,0 +1,130 @@
+:root {
+  /* Clinical Emerald & Slate Design Tokens */
+  --hb-emerald-50: #ecfdf5;
+  --hb-emerald-100: #d1fae5;
+  --hb-emerald-500: #10b981;
+  --hb-emerald-600: #059669;
+  --hb-emerald-700: #047857;
+  --hb-emerald-800: #065f46;
+  --hb-emerald-900: #064e3b;
+  --hb-teal-700: #0f766e;
+
+  --hb-slate-50: #f8fafc;
+  --hb-slate-100: #f1f5f9;
+  --hb-slate-200: #e2e8f0;
+  --hb-slate-300: #cbd5e1;
+  --hb-slate-400: #94a3b8;
+  --hb-slate-500: #64748b;
+  --hb-slate-600: #475569;
+  --hb-slate-700: #334155;
+  --hb-slate-800: #1e293b;
+  --hb-slate-900: #0f172a;
+
+  --hb-surface: #ffffff;
+  --hb-canvas: #f8fafc;
+  --hb-border: #e2e8f0;
+
+  --hb-hero-gradient: linear-gradient(135deg, #064e3b 0%, #0f766e 55%, #059669 100%);
+  --hb-accent-gradient: linear-gradient(135deg, #059669 0%, #0f766e 100%);
+
+  --hb-font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --hb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Override Bootstrap primary palette */
+  --bs-primary: #059669;
+  --bs-primary-rgb: 5, 150, 105;
+  --bs-link-color: #059669;
+  --bs-link-hover-color: #047857;
+}
+
+body {
+  font-family: var(--hb-font-sans);
+  background-color: var(--hb-canvas);
+  color: var(--hb-slate-900);
+}
+
+.font-mono {
+  font-family: var(--hb-font-mono);
+}
+
+/* Bootstrap Primary Button & Badge Clinical Overrides */
+.btn-primary {
+  --bs-btn-bg: #059669;
+  --bs-btn-border-color: #059669;
+  --bs-btn-hover-bg: #047857;
+  --bs-btn-hover-border-color: #047857;
+  --bs-btn-active-bg: #065f46;
+  --bs-btn-active-border-color: #065f46;
+  --bs-btn-disabled-bg: #6ee7b7;
+  --bs-btn-disabled-border-color: #6ee7b7;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #059669;
+  --bs-btn-border-color: #059669;
+  --bs-btn-hover-bg: #059669;
+  --bs-btn-hover-border-color: #059669;
+  --bs-btn-active-bg: #047857;
+  --bs-btn-active-border-color: #047857;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #059669;
+  border-color: #059669;
+}
+
+.pagination .page-link {
+  color: #059669;
+}
+
+.hb-card {
+  background: var(--hb-surface);
+  border: 1px solid var(--hb-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.hb-card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hb-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: #a7f3d0;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+}
+
+.hb-badge-rx {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.hb-badge-otc {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+/* POS Thermal / A4 Receipt Print Rules */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #pos-printable-receipt,
+  #pos-printable-receipt * {
+    visibility: visible;
+  }
+
+  #pos-printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 380px;
+    padding: 16px;
+    background: #ffffff;
+    color: #000000;
+  }
+}

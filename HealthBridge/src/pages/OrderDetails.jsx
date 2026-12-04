@@ -106,7 +106,7 @@ const OrderDetails = () => {
                                         <div className="rounded me-3" style={{
                                             width: '60px',
                                             height: '60px',
-                                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                            background: 'var(--hb-accent-gradient)',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',

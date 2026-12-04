@@ -1,168 +1,142 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { categoryService, medicineService } from '../services/medicineService';
+import pharmacistHero from '../assets/hijirah-pharmacist-cutout.png';
+import './Home.css';
+
+const categoryIcons = ['bi-heart-pulse', 'bi-capsule', 'bi-droplet', 'bi-bandaid', 'bi-thermometer', 'bi-stars'];
 
 const Home = () => {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, user } = useAuth();
+    const { addToCart } = useCart();
+    const [searchTerm, setSearchTerm] = useState('');
+    const [categories, setCategories] = useState([]);
+    const [featured, setFeatured] = useState([]);
+    const [notice, setNotice] = useState('');
+    const navigate = useNavigate();
+    const isStaff = user?.role === 'pharmacist' || user?.role === 'admin';
+
+    useEffect(() => {
+        categoryService.getAll()
+            .then((data) => setCategories(Array.isArray(data) ? data : []))
+            .catch(() => setCategories([]));
+        medicineService.getAll({ page: 1 })
+            .then((data) => setFeatured((data.data || []).slice(0, 4)))
+            .catch(() => setFeatured([]));
+    }, []);
+
+    const handleSearch = (event) => {
+        event.preventDefault();
+        const query = searchTerm.trim();
+        navigate(query ? `/medicines?search=${encodeURIComponent(query)}` : '/medicines');
+    };
+
+    const handleAddToCart = async (medicine) => {
+        if (!isAuthenticated) {
+            navigate('/login');
+            return;
+        }
+        try {
+            await addToCart(medicine.id, 1);
+            setNotice(`${medicine.name} added to your cart`);
+            window.setTimeout(() => setNotice(''), 2600);
+        } catch (error) {
+            setNotice(error.response?.data?.message || 'Could not add this item to your cart');
+            window.setTimeout(() => setNotice(''), 3200);
+        }
+    };
 
     return (
-        <div className="home-page">
-            {/* Hero Section */}
-            <section className="hero-section position-relative overflow-hidden" style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                minHeight: '90vh',
-            }}>
-                <div className="container py-5">
-                    <div className="row align-items-center min-vh-75">
-                        <div className="col-lg-6 text-white" data-aos="fade-right">
-                            <h1 className="display-3 fw-bold mb-4 text-white">
-                                Welcome to Hijirah Pharmacy and Store
-                            </h1>
-                            <p className="lead mb-5 text-white-50">
-                                Your trusted online pharmacy for quality medicines and healthcare products.
-                                Fast delivery, verified prescriptions, and expert care.
-                            </p>
-                            <div className="d-flex gap-3 flex-wrap">
-                                <Link to="/medicines" className="btn btn-light btn-lg px-5 py-3 rounded-pill shadow-lg">
-                                    <i className="bi bi-search me-2"></i>Browse Medicines
+        <main className="home-page">
+            <section className="home-hero">
+                <div className="container home-hero-inner">
+                    <div className="home-hero-copy">
+                        <span className="home-eyebrow"><i className="bi bi-shield-check"></i> Your neighbourhood pharmacy, online</span>
+                        <h1>Your trusted online pharmacy <span>for every need.</span></h1>
+                        <p>Order quality medicines, get pharmacist support, and have your essentials delivered with care.</p>
+                        <div className="home-hero-actions">
+                            <Link to="/medicines" className="home-button home-button-bright">Shop medicines <i className="bi bi-arrow-up-right"></i></Link>
+                            <Link to="/contact" className="home-button home-button-outline">Talk to our team</Link>
+                        </div>
+                        <div className="home-trust-row">
+                            <span className="home-trust-icon"><i className="bi bi-patch-check-fill"></i></span>
+                            <div><strong>Care you can count on</strong><small>Licensed pharmacists · Verified stock</small></div>
+                        </div>
+                    </div>
+                    <div className="home-hero-photo-wrap">
+                        <img className="home-hero-image" src={pharmacistHero} alt="Hijirah Pharmacy pharmacist holding a pack of paracetamol" />
+                        <div className="home-hero-note"><span className="home-note-icon"><i className="bi bi-capsule-pill"></i></span><span><strong>Here for your health</strong><small>Every day, with care</small></span><i className="bi bi-arrow-up-right ms-auto"></i></div>
+                        <span className="home-hero-wordmark" aria-hidden="true">HIJIRAH</span>
+                    </div>
+                </div>
+            </section>
+
+            <section className="home-category-section">
+                <div className="container">
+                    <div className="home-section-heading">
+                        <div><span className="home-section-kicker">Find what you need</span><h2>Shop by category</h2></div>
+                        <Link to="/medicines" className="home-text-link">View all categories <i className="bi bi-arrow-right"></i></Link>
+                    </div>
+                    {categories.length > 0 ? (
+                        <div className="home-category-grid">
+                            {categories.slice(0, 6).map((category, index) => (
+                                <Link to={`/medicines?category=${category.id}`} className="home-category-card" key={category.id}>
+                                    <span className="home-category-icon"><i className={`bi ${categoryIcons[index % categoryIcons.length]}`}></i></span>
+                                    <span className="home-category-name">{category.name}</span>
+                                    <i className="bi bi-arrow-up-right home-category-arrow"></i>
                                 </Link>
-                                {!isAuthenticated && (
-                                    <Link to="/register" className="btn btn-outline-light btn-lg px-5 py-3 rounded-pill">
-                                        <i className="bi bi-person-plus me-2"></i>Get Started
-                                    </Link>
-                                )}
-                            </div>
+                            ))}
                         </div>
+                    ) : (
+                        <Link to="/medicines" className="home-category-empty"><i className="bi bi-grid me-2"></i>Explore the full medicine catalog <i className="bi bi-arrow-right ms-2"></i></Link>
+                    )}
+                </div>
+            </section>
 
-                        <div className="col-lg-6 mt-5 mt-lg-0" data-aos="fade-left">
-                            <div className="position-relative">
-                                <div className="floating-card card border-0 shadow-lg p-4 mb-4" style={{
-                                    background: 'rgba(255, 255, 255, 0.95)',
-                                    backdropFilter: 'blur(10px)',
-                                    animation: 'float 3s ease-in-out infinite',
-                                }}>
-                                    <div className="d-flex align-items-center">
-                                        <div className="bg-primary bg-gradient rounded-circle p-3 me-3">
-                                            <i className="bi bi-capsule text-white fs-3"></i>
+            <section className="home-featured-section">
+                <div className="container">
+                    <div className="home-section-heading">
+                        <div><span className="home-section-kicker">Care for every day</span><h2>Browse our medicines</h2></div>
+                        <Link to="/medicines" className="home-text-link">Explore the store <i className="bi bi-arrow-right"></i></Link>
+                    </div>
+                    {featured.length > 0 ? (
+                        <div className="home-product-grid">
+                            {featured.map((medicine) => {
+                                const stock = Number(medicine.stock_quantity || 0);
+                                return (
+                                    <article className="home-product-card" key={medicine.id}>
+                                        <Link to="/medicines" className="home-product-art" aria-label={`Browse ${medicine.name}`}>
+                                            {medicine.image_url ? <img src={medicine.image_url} alt={medicine.name} /> : <i className="bi bi-capsule-pill"></i>}
+                                            <span className={`home-stock-tag ${stock > 0 ? 'is-available' : 'is-unavailable'}`}>{stock > 0 ? 'In stock' : 'Currently unavailable'}</span>
+                                        </Link>
+                                        <div className="home-product-info">
+                                            <small>{medicine.category?.name || (medicine.requires_prescription ? 'Prescription medicine' : 'Pharmacy essential')}</small>
+                                            <h3>{medicine.name}</h3>
+                                            <div className="home-product-bottom">
+                                                <strong>₦{Number(medicine.price || 0).toLocaleString('en-NG')}</strong>
+                                                <button type="button" className="home-add-button" onClick={() => handleAddToCart(medicine)} disabled={stock <= 0} aria-label={`Add ${medicine.name} to cart`}><i className="bi bi-plus-lg"></i></button>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <h5 className="mb-0 fw-bold">1000+ Medicines</h5>
-                                            <p className="mb-0 text-muted small">Wide selection available</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="floating-card card border-0 shadow-lg p-4 mb-4 ms-5" style={{
-                                    background: 'rgba(255, 255, 255, 0.95)',
-                                    backdropFilter: 'blur(10px)',
-                                    animation: 'float 3s ease-in-out infinite 1s',
-                                }}>
-                                    <div className="d-flex align-items-center">
-                                        <div className="bg-success bg-gradient rounded-circle p-3 me-3">
-                                            <i className="bi bi-truck text-white fs-3"></i>
-                                        </div>
-                                        <div>
-                                            <h5 className="mb-0 fw-bold">Fast Delivery</h5>
-                                            <p className="mb-0 text-muted small">Same day shipping</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="floating-card card border-0 shadow-lg p-4 ms-3" style={{
-                                    background: 'rgba(255, 255, 255, 0.95)',
-                                    backdropFilter: 'blur(10px)',
-                                    animation: 'float 3s ease-in-out infinite 2s',
-                                }}>
-                                    <div className="d-flex align-items-center">
-                                        <div className="bg-info bg-gradient rounded-circle p-3 me-3">
-                                            <i className="bi bi-shield-check text-white fs-3"></i>
-                                        </div>
-                                        <div>
-                                            <h5 className="mb-0 fw-bold">Verified Quality</h5>
-                                            <p className="mb-0 text-muted small">100% authentic</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                                    </article>
+                                );
+                            })}
                         </div>
-                    </div>
-                </div>
-
-                {/* Wave Divider */}
-                <div className="position-absolute bottom-0 start-0 w-100">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
-                        <path fill="#ffffff" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,138.7C960,139,1056,117,1152,101.3C1248,85,1344,75,1392,69.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-                    </svg>
+                    ) : (
+                        <div className="home-products-empty"><i className="bi bi-bag-heart"></i><p>Browse the store to find medicines and health essentials.</p><Link to="/medicines" className="home-text-link">Visit the store <i className="bi bi-arrow-right"></i></Link></div>
+                    )}
                 </div>
             </section>
 
-            {/* Features Section */}
-            <section className="py-5 bg-light">
-                <div className="container py-5">
-                    <div className="text-center mb-5" data-aos="fade-up">
-                        <h2 className="display-4 fw-bold mb-3">Why Choose Hijirah?</h2>
-                        <p className="lead text-muted">
-                            Join thousands of satisfied customers who trust Hijirah for their pharmacy needs
-                        </p>
-                    </div>
-                    <div className="row g-4">
-                        {[
-                            { icon: 'search', title: 'Easy Search', desc: 'Find medicines quickly with our advanced search and filter system', color: 'primary' },
-                            { icon: 'file-medical', title: 'Prescription Upload', desc: 'Upload your prescription and get it verified by licensed pharmacists', color: 'success' },
-                            { icon: 'cart-check', title: 'Simple Ordering', desc: 'Add to cart, checkout, and track your order in real-time', color: 'info' },
-                            { icon: 'house-heart', title: 'Home Delivery', desc: 'Get your medicines delivered safely to your doorstep', color: 'warning' },
-                        ].map((feature, idx) => (
-                            <div key={idx} className="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay={idx * 100}>
-                                <div className="card h-100 border-0 shadow-sm hover-lift">
-                                    <div className="card-body text-center p-4">
-                                        <div className={`bg-${feature.color} bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3`}
-                                            style={{ width: '80px', height: '80px' }}>
-                                            <i className={`bi bi-${feature.icon} text-white fs-1`}></i>
-                                        </div>
-                                        <h5 className="fw-bold mb-3">{feature.title}</h5>
-                                        <p className="text-muted mb-0">{feature.desc}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+            <section className="home-care-strip">
+                <div className="container home-care-inner">
+                    <div><span className="home-section-kicker">A little help goes a long way</span><h2>Need to fill a prescription?</h2><p>Send it to our pharmacy team for review and guidance.</p></div>
+                    <Link to={isStaff ? '/admin' : (isAuthenticated ? '/prescriptions' : '/login')} className="home-button home-button-green">{isStaff ? 'Open staff workspace' : 'Upload a prescription'} <i className="bi bi-arrow-right"></i></Link>
                 </div>
             </section>
-
-            {/* CTA Section */}
-            <section className="py-5" style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            }}>
-                <div className="container py-5 text-center text-white">
-                    <h2 className="display-4 fw-bold mb-4" data-aos="zoom-in">Ready to Get Started?</h2>
-                    <p className="lead mb-4 opacity-90" data-aos="zoom-in" data-aos-delay="100">
-                        Join thousands of satisfied customers who trust HealthBridge for their pharmacy needs
-                    </p>
-                    <Link to="/medicines" className="btn btn-light btn-lg px-5 py-3 rounded-pill shadow-lg" data-aos="zoom-in" data-aos-delay="200">
-                        <i className="bi bi-arrow-right-circle me-2"></i>Explore Medicines
-                    </Link>
-                </div>
-            </section>
-
-            <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-20px); }
-        }
-        
-        .hover-lift {
-          transition: all 0.3s ease;
-        }
-        
-        .hover-lift:hover {
-          transform: translateY(-10px);
-          box-shadow: 0 1rem 3rem rgba(0,0,0,.175) !important;
-        }
-        
-        .min-vh-75 {
-          min-height: 75vh;
-        }
-      `}</style>
-        </div>
+            {notice && <div className="home-toast" role="status"><i className="bi bi-check-circle-fill"></i>{notice}</div>}
+        </main>
     );
 };
 

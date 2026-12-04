@@ -65,7 +65,7 @@ const Cart = () => {
                                                 <div className="rounded" style={{
                                                     width: '80px',
                                                     height: '80px',
-                                                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                                    background: 'var(--hb-accent-gradient)',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',

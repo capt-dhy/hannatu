@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { prescriptionService } from '../../services/orderService';
+import { BACKEND_ORIGIN } from '../../services/api';
 
 const AdminPrescriptions = () => {
     const [prescriptions, setPrescriptions] = useState([]);
@@ -71,13 +72,17 @@ const AdminPrescriptions = () => {
     }
 
     return (
-        <div className="admin-prescriptions p-4">
-            <h2 className="fw-bold mb-4">Prescription Verification</h2>
+        <div className="admin-prescriptions">
+            <div className="mb-4">
+                <h3 className="fw-bold mb-1">Prescription Verification</h3>
+                <p className="text-muted small mb-0">
+                    Review patient prescription uploads before authorizing restricted medicine orders.
+                </p>
+            </div>
 
             {/* Filters */}
-            <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: '15px' }}>
-                <div className="card-body p-3">
-                    <div className="btn-group" role="group">
+            <div className="hb-card p-3 mb-4">
+                <div className="btn-group" role="group">
                         <button
                             className={`btn ${filter === 'pending' ? 'btn-warning' : 'btn-outline-warning'}`}
                             onClick={() => setFilter('pending')}
@@ -103,7 +108,6 @@ const AdminPrescriptions = () => {
                             All
                         </button>
                     </div>
-                </div>
             </div>
 
             {/* Prescriptions List */}
@@ -118,8 +122,8 @@ const AdminPrescriptions = () => {
                 ) : (
                     filteredPrescriptions.map((prescription) => (
                         <div key={prescription.id} className="col-md-6 col-lg-4">
-                            <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '15px' }}>
-                                <div className="card-body p-4">
+                            <div className="hb-card h-100">
+                                <div className="p-4">
                                     <div className="d-flex justify-content-between align-items-start mb-3">
                                         <div>
                                             <h6 className="fw-bold mb-1">Prescription #{prescription.id}</h6>
@@ -145,7 +149,7 @@ const AdminPrescriptions = () => {
 
                                     <div className="d-grid gap-2">
                                         <a
-                                            href={`http://localhost:8000/storage/${prescription.file_path}`}
+                                            href={`${BACKEND_ORIGIN}/storage/${prescription.file_path}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="btn btn-outline-primary btn-sm"

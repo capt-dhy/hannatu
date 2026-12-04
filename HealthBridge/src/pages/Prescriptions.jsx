@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { prescriptionService } from '../services/orderService';
+import { BACKEND_ORIGIN } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 const Prescriptions = () => {
@@ -213,7 +214,7 @@ const Prescriptions = () => {
 
                                         <div className="d-flex gap-2">
                                             <a
-                                                href={`http://localhost:8000/storage/${prescription.file_path}`}
+                                                href={`${BACKEND_ORIGIN}/storage/${prescription.file_path}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="btn btn-outline-primary btn-sm flex-grow-1"

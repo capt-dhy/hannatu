@@ -1,188 +1,75 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import AuthLayout from '../components/common/AuthLayout';
 
 const Register = () => {
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        password: '',
-        password_confirmation: '',
-        phone: '',
-        address: '',
-    });
+    const [formData, setFormData] = useState({ name: '', email: '', password: '', password_confirmation: '', phone: '', address: '' });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const { register } = useAuth();
     const navigate = useNavigate();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-        setLoading(true);
+    const updateField = (event) => setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
 
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setError('');
+        if (formData.password !== formData.password_confirmation) {
+            setError('Your passwords do not match. Please check and try again.');
+            return;
+        }
+        setLoading(true);
         try {
             await register(formData);
             navigate('/');
-        } catch (err) {
-            setError(err.response?.data?.message || 'Registration failed. Please try again.');
+        } catch (registerError) {
+            setError(registerError.response?.data?.message || 'Registration failed. Please try again.');
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="min-vh-100 d-flex align-items-center py-5" style={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        }}>
-            <div className="container">
-                <div className="row justify-content-center">
-                    <div className="col-md-8 col-lg-6">
-                        <div className="card border-0 shadow-lg" style={{ borderRadius: '20px' }}>
-                            <div className="card-body p-5">
-                                <div className="text-center mb-4">
-                                    <div className="bg-success bg-gradient rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
-                                        style={{ width: '80px', height: '80px' }}>
-                                        <i className="bi bi-person-plus-fill text-white" style={{ fontSize: '3rem' }}></i>
-                                    </div>
-                                    <h2 className="fw-bold mb-2">Create Account</h2>
-                                    <p className="text-muted">Join Hijirah Pharmacy and Store</p>
-                                </div>
-
-                                {error && (
-                                    <div className="alert alert-danger alert-dismissible fade show" role="alert">
-                                        <i className="bi bi-exclamation-triangle-fill me-2"></i>
-                                        {error}
-                                        <button type="button" className="btn-close" onClick={() => setError('')}></button>
-                                    </div>
-                                )}
-
-                                <form onSubmit={handleSubmit}>
-                                    <div className="row g-3">
-                                        <div className="col-12">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-person me-2"></i>Full Name
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="form-control form-control-lg"
-                                                value={formData.name}
-                                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                                required
-                                                placeholder="John Doe"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-
-                                        <div className="col-12">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-envelope me-2"></i>Email Address
-                                            </label>
-                                            <input
-                                                type="email"
-                                                className="form-control form-control-lg"
-                                                value={formData.email}
-                                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                                required
-                                                placeholder="your@email.com"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-
-                                        <div className="col-md-6">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-telephone me-2"></i>Phone <span className="text-muted small">(Optional)</span>
-                                            </label>
-                                            <input
-                                                type="tel"
-                                                className="form-control form-control-lg"
-                                                value={formData.phone}
-                                                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                                                placeholder="+234 800 000 0000"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-
-                                        <div className="col-md-6">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-geo-alt me-2"></i>Address <span className="text-muted small">(Optional)</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="form-control form-control-lg"
-                                                value={formData.address}
-                                                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                                                placeholder="Your delivery address"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-
-                                        <div className="col-md-6">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-lock me-2"></i>Password
-                                            </label>
-                                            <input
-                                                type="password"
-                                                className="form-control form-control-lg"
-                                                value={formData.password}
-                                                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                                required
-                                                minLength="8"
-                                                placeholder="••••••••"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-
-                                        <div className="col-md-6">
-                                            <label className="form-label fw-semibold">
-                                                <i className="bi bi-lock-fill me-2"></i>Confirm Password
-                                            </label>
-                                            <input
-                                                type="password"
-                                                className="form-control form-control-lg"
-                                                value={formData.password_confirmation}
-                                                onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
-                                                required
-                                                placeholder="••••••••"
-                                                style={{ borderRadius: '10px' }}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        className="btn btn-success btn-lg w-100 mt-4 fw-semibold"
-                                        disabled={loading}
-                                        style={{ borderRadius: '10px' }}
-                                    >
-                                        {loading ? (
-                                            <>
-                                                <span className="spinner-border spinner-border-sm me-2"></span>
-                                                Creating Account...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <i className="bi bi-person-check me-2"></i>
-                                                Create Account
-                                            </>
-                                        )}
-                                    </button>
-                                </form>
-
-                                <div className="text-center mt-4">
-                                    <p className="text-muted mb-0">
-                                        Already have an account?
-                                        <Link to="/login" className="text-primary fw-semibold text-decoration-none ms-1">
-                                            Login here
-                                        </Link>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+        <AuthLayout>
+            <div className="auth-heading">
+                <span className="auth-heading-kicker"><i className="bi bi-heart-pulse"></i> Join Hijirah</span>
+                <h2>Create your account</h2>
+                <p>Save your details for a smoother, more personal pharmacy experience.</p>
+            </div>
+            {error && <div className="auth-error" role="alert"><i className="bi bi-exclamation-circle-fill"></i><span>{error}</span></div>}
+            <form className="auth-form" onSubmit={handleSubmit}>
+                <div className="auth-form-grid">
+                    <div className="auth-field auth-field-full">
+                        <label htmlFor="register-name">Full name</label>
+                        <div className="auth-input-wrap"><i className="bi bi-person"></i><input id="register-name" name="name" type="text" autoComplete="name" value={formData.name} onChange={updateField} required placeholder="Your full name" /></div>
+                    </div>
+                    <div className="auth-field auth-field-full">
+                        <label htmlFor="register-email">Email address</label>
+                        <div className="auth-input-wrap"><i className="bi bi-envelope"></i><input id="register-email" name="email" type="email" autoComplete="email" value={formData.email} onChange={updateField} required placeholder="you@example.com" /></div>
+                    </div>
+                    <div className="auth-field">
+                        <label htmlFor="register-phone">Phone <span className="auth-optional">Optional</span></label>
+                        <div className="auth-input-wrap"><i className="bi bi-telephone"></i><input id="register-phone" name="phone" type="tel" autoComplete="tel" value={formData.phone} onChange={updateField} placeholder="+234…" /></div>
+                    </div>
+                    <div className="auth-field">
+                        <label htmlFor="register-address">Delivery address <span className="auth-optional">Optional</span></label>
+                        <div className="auth-input-wrap"><i className="bi bi-geo-alt"></i><input id="register-address" name="address" type="text" autoComplete="street-address" value={formData.address} onChange={updateField} placeholder="Street or area" /></div>
+                    </div>
+                    <div className="auth-field">
+                        <label htmlFor="register-password">Password</label>
+                        <div className="auth-input-wrap"><i className="bi bi-lock"></i><input id="register-password" name="password" type="password" autoComplete="new-password" value={formData.password} onChange={updateField} required minLength={8} placeholder="At least 8 characters" /></div>
+                    </div>
+                    <div className="auth-field">
+                        <label htmlFor="register-password-confirm">Confirm password</label>
+                        <div className="auth-input-wrap"><i className="bi bi-lock-fill"></i><input id="register-password-confirm" name="password_confirmation" type="password" autoComplete="new-password" value={formData.password_confirmation} onChange={updateField} required minLength={8} placeholder="Enter it again" /></div>
                     </div>
                 </div>
-            </div>
-        </div>
+                <small className="auth-form-help">Use at least 8 characters for your password.</small>
+                <button type="submit" className="auth-submit" disabled={loading}>{loading ? <><span className="spinner-border spinner-border-sm"></span>Creating your account…</> : <>Create account <i className="bi bi-arrow-right"></i></>}</button>
+            </form>
+            <p className="auth-form-switch">Already have an account? <Link to="/login">Sign in</Link></p>
+        </AuthLayout>
     );
 };
 
