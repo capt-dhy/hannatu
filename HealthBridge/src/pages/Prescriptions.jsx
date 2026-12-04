@@ -1,242 +1,296 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { prescriptionService } from '../services/orderService';
 import { BACKEND_ORIGIN } from '../services/api';
-import { useAuth } from '../context/AuthContext';
+
+const statusStyles = {
+    pending: 'bg-warning-subtle text-warning-emphasis',
+    verified: 'bg-success-subtle text-success',
+    rejected: 'bg-danger-subtle text-danger',
+};
+
+const formatDate = (value) => {
+    if (!value) return 'Date unavailable';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? 'Date unavailable'
+        : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+};
 
 const Prescriptions = () => {
     const [prescriptions, setPrescriptions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
-    const { user } = useAuth();
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+    const fileInputRef = useRef(null);
 
-    useEffect(() => {
-        fetchPrescriptions();
-    }, []);
-
-    const fetchPrescriptions = async () => {
+    const fetchPrescriptions = useCallback(async () => {
+        setLoading(true);
+        setError('');
         try {
-            setLoading(true);
             const data = await prescriptionService.getAll();
-            console.log('Prescriptions API response:', data);
-            // Handle both array and object responses
             setPrescriptions(Array.isArray(data) ? data : (data.data || []));
-        } catch (error) {
-            console.error('Error fetching prescriptions:', error);
-            setPrescriptions([]); // Ensure it's always an array
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'We could not load your prescriptions. Please try again.');
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const handleFileSelect = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            // Validate file type
-            const validTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
-            if (!validTypes.includes(file.type)) {
-                alert('Please upload a PDF or image file (JPG, PNG)');
-                return;
-            }
-            // Validate file size (max 5MB)
-            if (file.size > 5 * 1024 * 1024) {
-                alert('File size must be less than 5MB');
-                return;
-            }
-            setSelectedFile(file);
-        }
-    };
+    useEffect(() => {
+        fetchPrescriptions();
+    }, [fetchPrescriptions]);
 
-    const handleUpload = async () => {
-        if (!selectedFile) {
-            alert('Please select a file first');
+    const handleFileSelect = (event) => {
+        const file = event.target.files?.[0];
+        setError('');
+        setNotice('');
+        if (!file) {
+            setSelectedFile(null);
             return;
         }
 
-        try {
-            setUploading(true);
-            await prescriptionService.upload(selectedFile);
-            alert('Prescription uploaded successfully!');
+        const validTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+        if (!validTypes.includes(file.type)) {
             setSelectedFile(null);
-            // Reset file input
-            document.getElementById('prescriptionFile').value = '';
-            fetchPrescriptions();
-        } catch (error) {
-            alert(error.response?.data?.message || 'Failed to upload prescription');
+            setError('Choose a PDF, JPG, or PNG file.');
+            event.target.value = '';
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            setSelectedFile(null);
+            setError('The selected file is larger than 5 MB. Choose a smaller file.');
+            event.target.value = '';
+            return;
+        }
+        setSelectedFile(file);
+    };
+
+    const handleUpload = async (event) => {
+        event.preventDefault();
+        if (!selectedFile || uploading) return;
+
+        setUploading(true);
+        setError('');
+        setNotice('');
+        try {
+            await prescriptionService.upload(selectedFile);
+            setNotice('Your prescription was uploaded and is now waiting for pharmacist review.');
+            setSelectedFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            await fetchPrescriptions();
+        } catch (uploadError) {
+            setError(uploadError.response?.data?.message || 'We could not upload the prescription. Please try again.');
         } finally {
             setUploading(false);
         }
     };
 
     const handleDelete = async (id) => {
-        if (!confirm('Are you sure you want to delete this prescription?')) return;
-
+        if (!window.confirm('Delete this pending prescription?')) return;
+        setError('');
+        setNotice('');
         try {
             await prescriptionService.delete(id);
-            alert('Prescription deleted successfully');
-            fetchPrescriptions();
-        } catch (error) {
-            alert('Failed to delete prescription');
+            setNotice('The pending prescription was deleted.');
+            await fetchPrescriptions();
+        } catch (deleteError) {
+            setError(deleteError.response?.data?.message || 'We could not delete this prescription. Please try again.');
         }
     };
 
-    const getStatusBadge = (status) => {
-        const badges = {
-            pending: 'bg-warning text-dark',
-            verified: 'bg-success',
-            rejected: 'bg-danger',
-        };
-        return badges[status] || 'bg-secondary';
-    };
+    const pendingCount = prescriptions.filter((prescription) => prescription.status === 'pending').length;
+    const verifiedCount = prescriptions.filter((prescription) => prescription.status === 'verified').length;
 
     if (loading) {
         return (
-            <div className="min-vh-100 d-flex align-items-center justify-content-center">
-                <div className="text-center">
-                    <div className="spinner-border text-primary" style={{ width: '3rem', height: '3rem' }}>
-                        <span className="visually-hidden">Loading...</span>
-                    </div>
-                    <p className="mt-3 text-muted">Loading prescriptions...</p>
+            <div className="container py-5">
+                <div className="hb-card d-flex align-items-center justify-content-center gap-3 py-5 text-muted">
+                    <span className="spinner-border spinner-border-sm text-primary" role="status" />
+                    Loading your prescriptions…
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="prescriptions-page bg-light min-vh-100 py-5">
+        <div className="py-4 py-lg-5">
             <div className="container">
-                {/* Header */}
-                <div className="mb-4">
-                    <h1 className="display-5 fw-bold">
-                        <i className="bi bi-file-medical text-primary me-3"></i>
-                        My Prescriptions
-                    </h1>
-                    <p className="text-muted">Upload and manage your medical prescriptions</p>
-                </div>
-
-                {/* Upload Section */}
-                <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: '15px' }}>
-                    <div className="card-body p-4">
-                        <h5 className="fw-bold mb-3">
-                            <i className="bi bi-cloud-upload me-2"></i>
-                            Upload New Prescription
-                        </h5>
-                        <div className="row align-items-end g-3">
-                            <div className="col-md-8">
-                                <label className="form-label">Select File (PDF, JPG, PNG - Max 5MB)</label>
-                                <input
-                                    type="file"
-                                    id="prescriptionFile"
-                                    className="form-control form-control-lg"
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                    onChange={handleFileSelect}
-                                />
-                                {selectedFile && (
-                                    <small className="text-success mt-2 d-block">
-                                        <i className="bi bi-check-circle me-1"></i>
-                                        Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(2)} KB)
-                                    </small>
-                                )}
-                            </div>
-                            <div className="col-md-4">
-                                <button
-                                    onClick={handleUpload}
-                                    className="btn btn-primary btn-lg w-100 fw-semibold"
-                                    disabled={!selectedFile || uploading}
-                                    style={{ borderRadius: '10px' }}
-                                >
-                                    {uploading ? (
-                                        <>
-                                            <span className="spinner-border spinner-border-sm me-2"></span>
-                                            Uploading...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <i className="bi bi-upload me-2"></i>
-                                            Upload
-                                        </>
-                                    )}
-                                </button>
+                <section
+                    className="rounded-4 p-4 p-lg-5 mb-4 text-white overflow-hidden"
+                    style={{ background: 'var(--hb-hero-gradient)' }}
+                >
+                    <div className="row align-items-center g-4">
+                        <div className="col-lg-8">
+                            <span className="badge rounded-pill bg-white bg-opacity-25 text-white mb-3">
+                                <i className="bi bi-shield-check me-2" />
+                                Secure prescription centre
+                            </span>
+                            <h1 className="display-6 fw-bold mb-2">My Prescriptions</h1>
+                            <p className="mb-0 text-white-50">
+                                Upload a prescription and follow its review status from your account.
+                            </p>
+                        </div>
+                        <div className="col-lg-4">
+                            <div className="row g-2">
+                                <div className="col-6">
+                                    <div className="rounded-3 bg-white bg-opacity-10 p-3 h-100">
+                                        <div className="small text-white-50">Waiting for review</div>
+                                        <div className="font-mono fs-3 fw-bold">{pendingCount}</div>
+                                    </div>
+                                </div>
+                                <div className="col-6">
+                                    <div className="rounded-3 bg-white bg-opacity-10 p-3 h-100">
+                                        <div className="small text-white-50">Verified</div>
+                                        <div className="font-mono fs-3 fw-bold">{verifiedCount}</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
+                </section>
+
+                {error && <div className="alert alert-danger d-flex align-items-start gap-2" role="alert"><i className="bi bi-exclamation-circle mt-1" /><span>{error}</span></div>}
+                {notice && <div className="alert alert-success d-flex align-items-start gap-2" role="status"><i className="bi bi-check-circle mt-1" /><span>{notice}</span></div>}
+
+                <section className="hb-card p-4 p-lg-5 mb-4">
+                    <div className="row align-items-center g-4">
+                        <div className="col-lg-5">
+                            <div className="d-flex align-items-center gap-3 mb-3">
+                                <span className="d-inline-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success" style={{ width: 48, height: 48 }}>
+                                    <i className="bi bi-cloud-arrow-up fs-4" />
+                                </span>
+                                <div>
+                                    <h2 className="h5 fw-bold mb-1">Upload a prescription</h2>
+                                    <p className="text-muted small mb-0">PDF, JPG, or PNG · Maximum file size 5 MB</p>
+                                </div>
+                            </div>
+                            <p className="text-muted small mb-0">
+                                Our pharmacy team will review your document. You can remove a prescription while it is still pending.
+                            </p>
+                        </div>
+                        <div className="col-lg-7">
+                            <form onSubmit={handleUpload}>
+                                <label className="form-label fw-semibold small" htmlFor="prescription-file">
+                                    Select file
+                                </label>
+                                <div className="d-flex flex-column flex-sm-row gap-2">
+                                    <input
+                                        ref={fileInputRef}
+                                        id="prescription-file"
+                                        type="file"
+                                        className="form-control"
+                                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                        onChange={handleFileSelect}
+                                        aria-describedby="prescription-file-help"
+                                    />
+                                    <button type="submit" className="btn btn-primary px-4 text-nowrap" disabled={!selectedFile || uploading}>
+                                        {uploading ? (
+                                            <><span className="spinner-border spinner-border-sm me-2" role="status" />Uploading…</>
+                                        ) : (
+                                            <><i className="bi bi-upload me-2" />Upload file</>
+                                        )}
+                                    </button>
+                                </div>
+                                <div id="prescription-file-help" className="small mt-2">
+                                    {selectedFile ? (
+                                        <span className="text-success"><i className="bi bi-paperclip me-1" />{selectedFile.name} · {(selectedFile.size / 1024).toFixed(0)} KB</span>
+                                    ) : (
+                                        <span className="text-muted">Choose a clear, readable image or PDF of your prescription.</span>
+                                    )}
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                    <div>
+                        <h2 className="h4 fw-bold mb-1">Your documents</h2>
+                        <p className="text-muted small mb-0">{prescriptions.length} {prescriptions.length === 1 ? 'prescription' : 'prescriptions'} on your account</p>
+                    </div>
+                    <button className="btn btn-sm btn-outline-secondary" type="button" onClick={fetchPrescriptions}>
+                        <i className="bi bi-arrow-clockwise me-1" />Refresh
+                    </button>
                 </div>
 
-                {/* Prescriptions List */}
-                <div className="row g-4">
-                    {prescriptions.length === 0 ? (
-                        <div className="col-12">
-                            <div className="text-center py-5">
-                                <div className="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-4"
-                                    style={{ width: '120px', height: '120px' }}>
-                                    <i className="bi bi-file-medical text-primary" style={{ fontSize: '4rem' }}></i>
-                                </div>
-                                <h4 className="fw-bold mb-3">No Prescriptions Yet</h4>
-                                <p className="text-muted">Upload your first prescription to get started</p>
-                            </div>
-                        </div>
-                    ) : (
-                        prescriptions.map((prescription) => (
-                            <div key={prescription.id} className="col-md-6 col-lg-4">
-                                <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '15px' }}>
-                                    <div className="card-body p-4">
-                                        <div className="d-flex justify-content-between align-items-start mb-3">
-                                            <div>
-                                                <h6 className="fw-bold mb-1">
-                                                    <i className="bi bi-file-earmark-medical me-2"></i>
-                                                    Prescription #{prescription.id}
-                                                </h6>
-                                                <small className="text-muted">
-                                                    <i className="bi bi-calendar me-1"></i>
-                                                    {new Date(prescription.uploaded_at).toLocaleDateString()}
-                                                </small>
-                                            </div>
-                                            <span className={`badge ${getStatusBadge(prescription.status)}`}>
-                                                {prescription.status.charAt(0).toUpperCase() + prescription.status.slice(1)}
+                {prescriptions.length === 0 ? (
+                    <div className="hb-card text-center p-5">
+                        <span className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-3" style={{ width: 72, height: 72 }}>
+                            <i className="bi bi-file-earmark-medical fs-2" />
+                        </span>
+                        <h3 className="h5 fw-bold">No prescriptions uploaded yet</h3>
+                        <p className="text-muted mb-4">When you upload a prescription, its review status will appear here.</p>
+                        <Link to="/medicines" className="btn btn-outline-primary">
+                            <i className="bi bi-capsule me-2" />Browse medicines
+                        </Link>
+                    </div>
+                ) : (
+                    <div className="row g-3">
+                        {prescriptions.map((prescription) => {
+                            const status = prescription.status || 'pending';
+                            return (
+                                <div key={prescription.id} className="col-md-6 col-xl-4">
+                                    <article className="hb-card h-100 p-4 d-flex flex-column">
+                                        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+                                            <span className="d-inline-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success" style={{ width: 44, height: 44 }}>
+                                                <i className="bi bi-file-earmark-medical fs-5" />
+                                            </span>
+                                            <span className={`badge rounded-pill text-capitalize ${statusStyles[status] || 'bg-secondary-subtle text-secondary'}`}>
+                                                <i className={`bi ${status === 'verified' ? 'bi-check-circle' : status === 'rejected' ? 'bi-x-circle' : 'bi-hourglass-split'} me-1`} />
+                                                {status}
                                             </span>
                                         </div>
 
+                                        <h3 className="h6 fw-bold mb-1">Prescription <span className="font-mono text-muted">#{prescription.id}</span></h3>
+                                        <p className="small text-muted mb-3">
+                                            <i className="bi bi-calendar3 me-2" />
+                                            Uploaded {formatDate(prescription.uploaded_at)}
+                                        </p>
+
                                         {prescription.verification_notes && (
-                                            <div className="alert alert-info py-2 px-3 mb-3">
-                                                <small>
-                                                    <i className="bi bi-info-circle me-1"></i>
-                                                    {prescription.verification_notes}
-                                                </small>
+                                            <div className={`rounded-3 p-3 small mb-3 ${status === 'rejected' ? 'bg-danger-subtle text-danger-emphasis' : 'bg-light text-secondary'}`}>
+                                                <div className="fw-semibold mb-1"><i className="bi bi-chat-left-text me-2" />Pharmacy note</div>
+                                                {prescription.verification_notes}
                                             </div>
                                         )}
 
                                         {prescription.verified_at && (
-                                            <p className="text-muted small mb-3">
-                                                <i className="bi bi-check-circle me-1"></i>
-                                                Verified on {new Date(prescription.verified_at).toLocaleDateString()}
+                                            <p className="small text-muted mb-3">
+                                                <i className="bi bi-check2-circle me-2 text-success" />
+                                                Reviewed {formatDate(prescription.verified_at)}
                                             </p>
                                         )}
 
-                                        <div className="d-flex gap-2">
+                                        <div className="d-flex gap-2 mt-auto pt-2">
                                             <a
                                                 href={`${BACKEND_ORIGIN}/storage/${prescription.file_path}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="btn btn-outline-primary btn-sm flex-grow-1"
                                             >
-                                                <i className="bi bi-eye me-1"></i>
-                                                View
+                                                <i className="bi bi-eye me-2" />View document
                                             </a>
-                                            {prescription.status === 'pending' && (
+                                            {status === 'pending' && (
                                                 <button
+                                                    type="button"
                                                     onClick={() => handleDelete(prescription.id)}
                                                     className="btn btn-outline-danger btn-sm"
+                                                    aria-label={`Delete prescription ${prescription.id}`}
+                                                    title="Delete pending prescription"
                                                 >
-                                                    <i className="bi bi-trash"></i>
+                                                    <i className="bi bi-trash3" />
                                                 </button>
                                             )}
                                         </div>
-                                    </div>
+                                    </article>
                                 </div>
-                            </div>
-                        ))
-                    )}
-                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </div>
     );
